@@ -1,21 +1,19 @@
 from fastapi import APIRouter, Depends, HTTPException,status
 from sqlalchemy.orm import Session
 from . import schemas, models
+from .database import get_db
 from datetime import datetime
 from typing import List
 
-router = APIRouter(prefix="/api/developers", tags=["developers"])
+router = APIRouter(prefix="/developers", tags=["developers"])
 
 @router.post("/", response_model=schemas.DeveloperResponse, status_code=status.HTTP_201_CREATED)
 def create_developer(developer: schemas.DeveloperCreate, db: Session = Depends(get_db)):
-  developer.validate_url()
-  developer.validate_at_least_one_url()
-
   existing = db.query(models.Developer).filter(models.Developer.email == developer.email).first()
   if(existing):
     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Developer already exists")
 
-  db_developer = models.Developer(**developer.dict())
+  db_developer = models.Developer(**developer.model_dump())
   db.add(db_developer)
   db.commit()
   db.refresh(db_developer)

@@ -1,12 +1,12 @@
 # Define the Developers modal using SQLAlchemy ORM
 
 from sqlalchemy import Column, Integer, String, Boolean, DateTime
-from sqlalchemy.ext.declarative import declarative_base
 from datetime import datetime
-
-Base = declarative_base()
+from .database import Base
 
 class Developer(Base):
+  __tablename__ = "developers"
+
   id = Column(Integer, primary_key=True, index=True)
   name = Column(String, nullable=False)
   email = Column(String, nullable=False)

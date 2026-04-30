@@ -1,16 +1,33 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
-from functools import lru_cache
+# app/main.py
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from .config import get_settings
+from .database import Base, engine
+from .routes import router
 
-class Settings(BaseSettings):
-  database_url: str = "sqlite:///./test.db"
-  debug: bool = True
-  api_prefix: str = "/api"
-  cors_origins: str = "http://localhost:3000,http://localhost:3001"
-  model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+# Create database tables
+Base.metadata.create_all(bind=engine)
 
-  class Config:
-    env_file = ".env"
+settings = get_settings()
 
-@lru_cache()
-def get_settings():
-  return Settings()
+app = FastAPI(
+    title="Developer Tracker API",
+    description="Developer Tracker API",
+    version="1.0.0"
+)
+
+# CORS setup
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.parsed_cors_origins(),
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Register routers
+app.include_router(router, prefix=settings.api_prefix)
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
